@@ -157,7 +157,7 @@ ptforge patch branch.pkt --ops '[{"op":"set_ipv4","device":"PC1","port":"FastEth
 ptforge state branch2.pkt --device PC1
 ```
 
-支持的算子：`set_ipv4`、`set_config`（追加或替换）、`rename`、`set_switchport`、`remove_config`。
+支持的算子：`set_ipv4`、`set_dhcp`、`set_dns_record`、`set_config`（追加或替换）、`rename`、`set_switchport`、`remove_config`。
 
 ---
 

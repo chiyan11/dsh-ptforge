@@ -13,7 +13,7 @@
 | `pt_models` | List available models and interface names | `query?`, `limit?` | `{query:"2960"}` |
 | `pt_build` | Generate a `.pkt` from a JSON spec | `spec` or `spec_path`, `out?`, `open?` | see below |
 | `pt_open` | Open a `.pkt` in PT and bring it to the front | `file`, `timeout_seconds?` | `{file:"lab.pkt"}` |
-| `pt_patch` | Incremental edits: IP, config, rename, VLAN, remove config | `file`, `ops[]`, `out?` | `{file, ops:[{op:"set_ipv4",device:"PC0",address:"192.168.10.10",gateway:"192.168.10.1"}]}` |
+| `pt_patch` | Incremental edits: IP/DHCP, config, rename, VLAN, DNS record, remove config | `file`, `ops[]`, `out?` | `{file, ops:[{op:"set_ipv4",device:"PC0",address:"192.168.10.10",gateway:"192.168.10.1"},{op:"set_dhcp",device:"PC1",port:"FastEthernet0"}]}` |
 | `pt_apply` | Write IOS config or a static IP to one device | `file`, `device`, `lines[]`/`lines_file`, `ip/mask/gateway/port?`, `out?` | `{file, device:"R1", lines:["ip route 0.0.0.0 0.0.0.0 10.0.0.1"]}` |
 | `pt_note` | Add/update/remove canvas annotations | `file`, `action`, `text?`, `device?`, `x/y?`, `dx/dy?`, `index?`, `out?` | `{file, action:"add", device:"PC0", text:"PC0 10.0.0.10 / Fa0"}` |
 | `pt_server_page` | Read/write a Server-PT web page | `file`, `action(list/get/set)`, `device?`, `name?`, `html?`/`html_file?`, `out?` | `{file, action:"set", html:"<h1>demo</h1>"}` |
@@ -33,7 +33,8 @@
 ```
 
 - `ipv4` accepts `"192.168.10.10/24,192.168.10.1"`, `"192.168.10.10 255.255.255.0 192.168.10.1"`, `[ip, mask, gw]` or `{address,mask,gateway}`.
-- Links without ports pick free ports automatically; without `cable`, same-kind devices get a crossover and different kinds a straight-through.
+- `dhcp: true` makes a PC a DHCP client instead of writing a static address; it is mutually exclusive with `ipv4`.
+- Links without ports pick free ports automatically; `from_port`/`to_port` (or `fromPort`/`toPort`) pin one. Without `cable`, same-kind devices get a crossover and different kinds a straight-through.
 - Without `x/y`, layout is automatic.
 
 ---
@@ -43,12 +44,20 @@
 | Tool | What it does | Key parameters | Example |
 |---|---|---|---|
 | `pt_inspect` | Device / position / interface / link inventory | `file`, `config_lines?` | `{file:"lab.pkt"}` |
-| `pt_state` | Structured state: interface IPs, static routes, NAT, ACLs, VLANs | `file`, `device?` | `{file:"lab.pkt", device:"R1"}` |
+| `pt_state` | Structured state: interface IPs/DHCP, static routes, NAT, ACLs, VLANs, DHCP pools, DNS records | `file`, `device?` | `{file:"lab.pkt", device:"R1"}` |
 | `pt_check` | Assert on a `.pkt` | `file`, `expect[]` | `{file, expect:[{device:"R1", route:"172.18.20.0/24"},{device:"SW1", interface:"Fa0/1", access_vlan:10}]}` |
 | `pt_doctor` | Environment and file-version check | `file?` | `{}` |
 | `pt_report` | Report material: `figures/` + `captions.json` + `report.md` | `file`, `out_dir?`, `title?`, `figures?` | `{file:"lab.pkt", out_dir:"report"}` |
 
-Assertion keys supported by `pt_check`: `route`, `interface` (with `ip` or `access_vlan`), `nat`, `config_contains`.
+Assertion keys supported by `pt_check`: `route`, `interface` (with `ip`, `access_vlan`, `trunk_vlans` or `dhcp_client`), `nat`, `config_contains`, `dhcp_pool`, `dns_record`, `http_page`.
+
+```json
+{"device":"SW1","interface":"Fa0/1","trunk_vlans":"10,20,30,40"}
+{"device":"PC0","interface":"FastEthernet0","dhcp_client":true}
+{"device":"R1","dhcp_pool":{"name":"TECH","network":"172.16.10.0","mask":"255.255.255.0"}}
+{"device":"DNS","dns_record":{"name":"www.example.com","address":"203.0.113.10"}}
+{"device":"WEB","http_page":{"name":"index.html","contains":"20260001"}}
+```
 
 ---
 

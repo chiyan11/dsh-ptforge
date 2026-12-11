@@ -20,6 +20,14 @@ class PatchError(RuntimeError):
     """Raised for an unknown operation or malformed arguments."""
 
 
+def _as_bool(value: object, *, default: bool = True) -> bool:
+    if value is None:
+        return default
+    if isinstance(value, str):
+        return value.strip().lower() not in {"", "0", "false", "no", "off"}
+    return bool(value)
+
+
 def _interface_body(lines: list[str], interface: str) -> tuple[int, int]:
     """Return ``(start, end)`` line indexes of one interface block."""
     start = None
@@ -135,6 +143,34 @@ def apply_ops(root: ET.Element, ops: list[dict]) -> dict:
                     **set_switchport(
                         dev, interface, vlan=int(op["vlan"]), mode=op.get("mode", "access")
                     ),
+                }
+            )
+        elif kind == "set_dhcp":
+            port = op.get("port") or op.get("interface")
+            if not port:
+                raise PatchError("set_dhcp needs 'port'")
+            enabled = _as_bool(op.get("enabled"), default=True)
+            changes.append(
+                {
+                    "op": kind,
+                    "device": name,
+                    **edit.set_dhcp(dev, str(port), enabled=enabled),
+                }
+            )
+        elif kind == "set_dns_record":
+            record_name = op.get("name") or op.get("record")
+            address = op.get("address")
+            if not record_name or not address:
+                raise PatchError("set_dns_record needs 'name' and 'address'")
+            try:
+                ttl = int(op.get("ttl", 86400))
+            except (TypeError, ValueError) as exc:
+                raise PatchError(f"set_dns_record: invalid ttl {op.get('ttl')!r}") from exc
+            changes.append(
+                {
+                    "op": kind,
+                    "device": name,
+                    **edit.set_dns_record(dev, str(record_name), str(address), ttl=ttl),
                 }
             )
         elif kind == "remove_config":

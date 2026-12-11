@@ -185,6 +185,7 @@ class TopologyBuilder:
         start_config: list[str] | None = None,
         physical: str | None = None,
         ipv4: tuple[str, str, str] | None = None,
+        dhcp: bool = False,
         port: str | None = None,
     ) -> DeviceHandle:
         if name and name in self.devices:
@@ -229,8 +230,12 @@ class TopologyBuilder:
             _set_text(port_el, "MACADDRESS", mac)
             _set_text(port_el, "BIA", mac)
 
+        if ipv4 is not None and dhcp:
+            raise ValueError("ipv4 and dhcp are mutually exclusive")
         if ipv4 is not None:
             self._apply_ipv4(element, ipv4, port)
+        elif dhcp:
+            self._apply_dhcp(element, port)
 
         _apply_config(eng, "RUNNINGCONFIG", config)
         _apply_config(eng, "STARTUPCONFIG", start_config)
@@ -322,6 +327,35 @@ class TopologyBuilder:
         dhcp = eng.find("DHCP_CLIENT")
         if dhcp is not None:
             _set_text(dhcp, "ENABLED", "false")
+
+    def _apply_dhcp(
+        self,
+        element: ET.Element,
+        port_name: str | None,
+    ) -> None:
+        """Turn an end device into a DHCP client (desktop/ip dhcp style config)."""
+        plist = catalog.ports(element)
+        if not plist:
+            raise catalog.CatalogError(f"{catalog.model_of(element)}: no ports")
+        if port_name:
+            idx = catalog.port_index(element, port_name)
+            if idx is None:
+                raise ValueError(
+                    f"no interface {port_name!r}; available: "
+                    + ", ".join(n for n in catalog.port_names(element) if n)
+                )
+            port = plist[idx]
+        else:
+            port = plist[0]
+        _set_text(port, "IP", "")
+        _set_text(port, "SUBNET", "")
+        _set_text(port, "PORT_GATEWAY", "")
+        _set_text(port, "PORT_DHCP_ENABLE", "true")
+        eng = catalog.engine(element)
+        _set_text(eng, "GATEWAY", "")
+        dhcp = eng.find("DHCP_CLIENT")
+        if dhcp is not None:
+            _set_text(dhcp, "ENABLED", "true")
 
     def _place(
         self,

@@ -27,6 +27,23 @@ def _prefix_to_mask(prefix: int) -> str:
     return str(ipaddress.IPv4Network(f"0.0.0.0/{prefix}").netmask)
 
 
+def _parse_dhcp(value: Any, device: str) -> bool:
+    """Interpret the many ways an author might spell a boolean."""
+    if value is None:
+        return False
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return bool(value)
+    if isinstance(value, str):
+        text = value.strip().lower()
+        if text in {"1", "true", "yes", "on"}:
+            return True
+        if text in {"", "0", "false", "no", "off"}:
+            return False
+    raise SpecError(f"{device}: unsupported dhcp value {value!r} (use true or false)")
+
+
 def _parse_ipv4(value: Any, device: str) -> tuple[str, str, str] | None:
     """Accept the shapes an author is likely to write.
 
@@ -92,6 +109,7 @@ class DeviceSpec:
     config: list[str] = field(default_factory=list)
     start_config: list[str] = field(default_factory=list)
     ipv4: tuple[str, str, str] | None = None
+    dhcp: bool = False
     port: str | None = None
     physical: str | None = None
 
@@ -129,6 +147,11 @@ def parse_spec(data: dict[str, Any]) -> tuple[list[DeviceSpec], list[LinkSpec]]:
         except catalog.CatalogError as exc:
             raise SpecError(f"unknown model {model!r}") from exc
         ipv4 = _parse_ipv4(entry.get("ipv4"), entry.get("name") or model)
+        dhcp = _parse_dhcp(entry.get("dhcp"), entry.get("name") or model)
+        if ipv4 and dhcp:
+            raise SpecError(
+                f"{entry.get('name') or model}: 'ipv4' and 'dhcp' are mutually exclusive"
+            )
         devices.append(
             DeviceSpec(
                 name=str(entry.get("name") or model),
@@ -138,6 +161,7 @@ def parse_spec(data: dict[str, Any]) -> tuple[list[DeviceSpec], list[LinkSpec]]:
                 config=[str(line) for line in entry.get("config", [])],
                 start_config=[str(line) for line in entry.get("startConfig", [])],
                 ipv4=ipv4,  # type: ignore[arg-type]
+                dhcp=dhcp,
                 port=entry.get("port"),
                 physical=entry.get("physical"),
             )
@@ -154,8 +178,14 @@ def parse_spec(data: dict[str, Any]) -> tuple[list[DeviceSpec], list[LinkSpec]]:
             LinkSpec(
                 source=str(source),
                 target=str(target),
-                source_port=entry.get("fromPort") or entry.get("sourcePort"),
-                target_port=entry.get("toPort") or entry.get("targetPort"),
+                source_port=(
+                    entry.get("fromPort") or entry.get("sourcePort")
+                    or entry.get("from_port") or entry.get("source_port")
+                ),
+                target_port=(
+                    entry.get("toPort") or entry.get("targetPort")
+                    or entry.get("to_port") or entry.get("target_port")
+                ),
                 cable=str(entry.get("cable", "straight")),
             )
         )
@@ -212,6 +242,8 @@ def build_from_spec(data: dict[str, Any], out_path: str | Path) -> Path:
             kwargs["start_config"] = dev.start_config
         if dev.ipv4:
             kwargs["ipv4"] = dev.ipv4
+        elif dev.dhcp:
+            kwargs["dhcp"] = True
         if dev.port:
             kwargs["port"] = dev.port
         if dev.physical is not None:

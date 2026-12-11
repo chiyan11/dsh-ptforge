@@ -63,7 +63,7 @@ export function apply(ctx, config) {
         spec: {
           type: "object",
           description:
-            "Topology spec: { name?, devices: [ { model, name?, x?, y?, ipv4?/{address,mask,gateway} or [addr,mask,gw], port?, config?: [...] } ], links: [ { from, to, from_port?, to_port?, cable? } ] }",
+            "Topology spec: { name?, devices: [ { model, name?, x?, y?, ipv4?/{address,mask,gateway} or [addr,mask,gw], dhcp?: true (mutually exclusive with ipv4), port?, config?: [...] } ], links: [ { from, to, from_port?, to_port?, cable? } ] }",
         },
         spec_path: { type: "string", description: "Path to a spec JSON file instead of inline spec" },
         out: { type: "string", description: "Output .pkt path (default <session cwd>/<name>.pkt)" },
@@ -710,7 +710,7 @@ export function apply(ctx, config) {
   ctx.tools.register({
     name: "pt_check",
     description:
-      "Assert expectations against a .pkt and return pass/fail per item with line-level differences. Each expectation is an object such as {device:'R1', route:'172.18.20.0/24'}, {device:'R1', interface:'Gi0/0', ip:'10.1.0.1'}, {device:'SW1', interface:'Fa0/1', access_vlan:10}, {device:'R1', nat:'inside'} or {device:'R1', config_contains:'ip nat inside'}.",
+      "Assert expectations against a .pkt and return pass/fail per item with line-level differences. Each expectation is an object such as {device:'R1', route:'172.18.20.0/24'}, {device:'R1', interface:'Gi0/0', ip:'10.1.0.1'}, {device:'SW1', interface:'Fa0/1', access_vlan:10}, {device:'SW1', interface:'Fa0/1', trunk_vlans:'10,20,30,40'}, {device:'PC0', interface:'Fa0', dhcp_client:true}, {device:'R1', dhcp_pool:{name:'TECH', network:'172.16.10.0'}}, {device:'DNS', dns_record:{name:'www.example.com', address:'203.0.113.10'}}, {device:'WEB', http_page:{name:'index.html', contains:'student id'}}, {device:'R1', nat:'inside'} or {device:'R1', config_contains:'ip nat inside'}.",
     parameters: {
       type: "object",
       properties: {
@@ -752,7 +752,7 @@ export function apply(ctx, config) {
   ctx.tools.register({
     name: "pt_patch",
     description:
-      "Apply incremental edits to an existing .pkt instead of rebuilding it: set_ipv4, set_config (append or replace), rename, set_switchport and remove_config. Writes once and returns the change list.",
+      "Apply incremental edits to an existing .pkt instead of rebuilding it: set_ipv4, set_dhcp (turn a PC into a DHCP client), set_config (append or replace), rename, set_switchport, set_dns_record (add or update an A record on a Server-PT) and remove_config. Writes once and returns the change list.",
     parameters: {
       type: "object",
       properties: {
@@ -761,7 +761,7 @@ export function apply(ctx, config) {
           type: "array",
           items: { type: "object" },
           description:
-            "Operations, e.g. {op:'set_ipv4',device:'PC0',port:'FastEthernet0',address:'192.168.10.10',mask:'255.255.255.0',gateway:'192.168.10.1'} or {op:'set_switchport',device:'SW1',port:'FastEthernet0/1',vlan:10}",
+            "Operations, e.g. {op:'set_ipv4',device:'PC0',port:'FastEthernet0',address:'192.168.10.10',mask:'255.255.255.0',gateway:'192.168.10.1'}, {op:'set_dhcp',device:'PC0',port:'FastEthernet0',enabled:true}, {op:'set_dns_record',device:'DNS1',name:'www.example.com',address:'203.0.113.10',ttl:300} or {op:'set_switchport',device:'SW1',port:'FastEthernet0/1',vlan:10}",
         },
         out: { type: "string", description: "Write to this path instead of editing in place" },
       },

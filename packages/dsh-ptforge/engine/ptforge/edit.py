@@ -165,6 +165,68 @@ def set_ipv4(
             _set_text(dhcp, "ENABLED", "false")
 
 
+def set_dhcp(dev: ET.Element, port: str, enabled: bool = True) -> dict:
+    """Switch an end-device interface between DHCP and static addressing."""
+    ports = catalog.ports(dev)
+    idx = catalog.port_index(dev, port)
+    if idx is None:
+        names = ", ".join(n for n in catalog.port_names(dev) if n)
+        raise EditError(f"{catalog.model_of(dev)}: no interface {port!r}; available: {names}")
+    port_el = ports[idx]
+    eng = catalog.engine(dev)
+    if enabled:
+        _set_text(port_el, "IP", "")
+        _set_text(port_el, "SUBNET", "")
+        _set_text(port_el, "PORT_GATEWAY", "")
+        _set_text(port_el, "PORT_DHCP_ENABLE", "true")
+        _set_text(eng, "GATEWAY", "")
+    else:
+        _set_text(port_el, "PORT_DHCP_ENABLE", "false")
+    dhcp = eng.find("DHCP_CLIENT")
+    if dhcp is not None:
+        _set_text(dhcp, "ENABLED", "true" if enabled else "false")
+    return {"port": port, "enabled": bool(enabled)}
+
+
+def set_dns_record(
+    dev: ET.Element,
+    name: str,
+    address: str,
+    ttl: int = 86400,
+) -> dict:
+    """Add or update one A record in a Server-PT DNS database."""
+    if not name or not address:
+        raise EditError("set_dns_record needs a record name and an address")
+    try:
+        ttl_value = int(ttl)
+    except (TypeError, ValueError) as exc:
+        raise EditError(f"set_dns_record: invalid ttl {ttl!r}") from exc
+    eng = catalog.engine(dev)
+    dns = eng.find("DNS_SERVER")
+    if dns is None:
+        raise EditError(f"{catalog.model_of(dev)} has no DNS server")
+    _set_text(dns, "ENABLED", "1")
+    database = dns.find("NAMESERVER-DATABASE")
+    if database is None:
+        database = ET.SubElement(dns, "NAMESERVER-DATABASE")
+    record = None
+    for candidate in database.findall("RESOURCE-RECORD"):
+        same_name = (candidate.findtext("NAME") or "").strip().casefold() == name.casefold()
+        same_type = (candidate.findtext("TYPE") or "").strip().upper() == "A-REC"
+        if same_name and same_type:
+            record = candidate
+            break
+    if record is None:
+        record = ET.SubElement(database, "RESOURCE-RECORD")
+        _set_text(record, "TYPE", "A-REC")
+        _set_text(record, "NAME", name)
+    else:
+        _set_text(record, "NAME", name)
+    _set_text(record, "TTL", str(ttl_value))
+    _set_text(record, "IPADDRESS", address)
+    return {"name": name, "address": address, "ttl": ttl_value}
+
+
 def rename(dev: ET.Element, name: str) -> None:
     eng = catalog.engine(dev)
     name_el = eng.find("NAME")
