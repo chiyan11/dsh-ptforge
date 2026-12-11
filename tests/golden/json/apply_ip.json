@@ -1,0 +1,24 @@
+{
+  "argv": [
+    "apply",
+    "tests/golden/data/apply_in.pkt",
+    "--device",
+    "PC0",
+    "--lines",
+    "hostname PC0",
+    "--replace",
+    "--ip",
+    "192.168.99.7",
+    "--mask",
+    "255.255.255.0",
+    "--gateway",
+    "192.168.99.1",
+    "--port",
+    "FastEthernet0",
+    "-o",
+    "tests/golden/data/applied_ip.pkt"
+  ],
+  "code": 0,
+  "stdout": "",
+  "stderr": ""
+}

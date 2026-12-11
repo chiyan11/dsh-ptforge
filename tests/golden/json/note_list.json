@@ -1,0 +1,11 @@
+{
+  "argv": [
+    "--json",
+    "note",
+    "tests/golden/data/noted.pkt",
+    "--list"
+  ],
+  "code": 0,
+  "stdout": "{\n  \"notes\": [\n    {\n      \"uuid\": \"{23e74381-4101-4775-bf0c-d3dca058e351}\",\n      \"x\": 210.0,\n      \"y\": 150.0,\n      \"z\": 40000.0,\n      \"text\": \"hello canvas\"\n    }\n  ]\n}\n",
+  "stderr": ""
+}

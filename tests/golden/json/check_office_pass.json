@@ -1,0 +1,12 @@
+{
+  "argv": [
+    "--json",
+    "check",
+    "tests/golden/data/office.pkt",
+    "--expect",
+    "tests/golden/expect_office.json"
+  ],
+  "code": 0,
+  "stdout": "{\n  \"ok\": true,\n  \"results\": [\n    {\n      \"device\": \"R1\",\n      \"expect\": {\n        \"device\": \"R1\",\n        \"interface\": \"GigabitEthernet0/0\",\n        \"ip\": \"192.168.10.1\"\n      },\n      \"ok\": true,\n      \"evidence\": [\n        \"GigabitEthernet0/0 matches\"\n      ],\n      \"problems\": []\n    },\n    {\n      \"device\": \"PC0\",\n      \"expect\": {\n        \"device\": \"PC0\",\n        \"interface\": \"FastEthernet0\",\n        \"ip\": \"192.168.10.10\"\n      },\n      \"ok\": true,\n      \"evidence\": [\n        \"FastEthernet0 matches\"\n      ],\n      \"problems\": []\n    },\n    {\n      \"device\": \"SW1\",\n      \"expect\": {\n        \"device\": \"SW1\",\n        \"interface\": \"FastEthernet0/1\",\n        \"vlan\": 1\n      },\n      \"ok\": true,\n      \"evidence\": [\n        \"FastEthernet0/1 matches\"\n      ],\n      \"problems\": []\n    }\n  ]\n}\n",
+  "stderr": ""
+}

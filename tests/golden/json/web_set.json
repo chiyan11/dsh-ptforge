@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "web",
+    "set",
+    "tests/golden/data/web_in.pkt",
+    "--html",
+    "<h1>hi</h1>",
+    "-o",
+    "tests/golden/data/web_set.pkt"
+  ],
+  "code": 0,
+  "stdout": "S1:index.html <- 11 chars\n",
+  "stderr": ""
+}

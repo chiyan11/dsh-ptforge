@@ -1,0 +1,11 @@
+{
+  "argv": [
+    "--json",
+    "web",
+    "list",
+    "tests/golden/data/web_in.pkt"
+  ],
+  "code": 0,
+  "stdout": "{\n  \"device\": \"S1\",\n  \"pages\": [\n    \"copyrights.html\",\n    \"cscoptlogo177x111.jpg\",\n    \"helloworld.html\",\n    \"image.html\",\n    \"index.html\"\n  ]\n}\n",
+  "stderr": ""
+}

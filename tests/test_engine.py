@@ -84,6 +84,26 @@ class BuildTests(unittest.TestCase):
         physical = devices[0].find("WORKSPACE/PHYSICAL")
         self.assertEqual(len(physical.text.split(",")), 5)  # 4 ancestors + device node
 
+    def test_dhcp_end_device_clears_static_address(self) -> None:
+        from ptforge import catalog, state
+
+        builder = TopologyBuilder()
+        builder.add_device("PC-PT", "PC0", 200, 200, dhcp=True)
+        tmp = Path(__file__).with_name("_tmp")
+        tmp.mkdir(exist_ok=True)
+        path = tmp / "dhcp_build.pkt"
+        builder.save(path)
+        root = state.load(path)
+        dev = edit.device(root, "PC0")
+        port = catalog.ports(dev)[0]
+        self.assertEqual(port.findtext("IP"), "")
+        self.assertEqual(port.findtext("SUBNET"), "")
+        self.assertEqual(port.findtext("PORT_GATEWAY"), "")
+        self.assertEqual(port.findtext("PORT_DHCP_ENABLE"), "true")
+        self.assertEqual(dev.findtext("ENGINE/GATEWAY"), "")
+        interface = state.device_state(root, "PC0")["interfaces"][0]
+        self.assertTrue(interface["dhcp_client"])
+
     def test_save_then_edit_config(self) -> None:
         builder = TopologyBuilder()
         builder.add_device("2911", "R1", 200, 200)
@@ -133,6 +153,47 @@ class StateTests(unittest.TestCase):
         r1 = next(d for d in summary["devices"] if d["name"] == "R1")
         self.assertEqual(r1["hostname"], "R1")
         self.assertEqual(r1["static_routes"][0]["cidr"], "172.18.20.0/24")
+
+    def test_check_reports_new_expectation_kinds(self) -> None:
+        from ptforge import patch, state, web
+
+        builder = TopologyBuilder()
+        builder.add_device("2960-24TT", "SW1", 300, 200, config=[
+            "hostname SW1",
+            "interface FastEthernet0/1",
+            " switchport mode trunk",
+            " switchport trunk allowed vlan 10,20,30",
+        ])
+        builder.add_device("2911", "R1", 200, 200, config=[
+            "hostname R1",
+            "ip dhcp pool OFFICE",
+            " network 192.168.10.0 255.255.255.0",
+            " default-router 192.168.10.1",
+        ])
+        builder.add_device("Server-PT", "S1", 500, 200)
+        builder.add_device("PC-PT", "PC0", 100, 400, dhcp=True)
+        tmp = Path(__file__).with_name("_tmp")
+        tmp.mkdir(exist_ok=True)
+        path = tmp / "expect_kinds.pkt"
+        builder.save(path)
+        web.set_page(str(path), "<html>Zhang San 20260001</html>", device="S1")
+        patch.patch_file(path, [
+            {
+                "op": "set_dns_record",
+                "device": "S1",
+                "name": "www.zhangsan.com",
+                "address": "203.0.113.10",
+            },
+        ])
+        root = state.load(path)
+        result = state.check(root, [
+            {"device": "SW1", "interface": "FastEthernet0/1", "trunk_vlans": "10,20,30"},
+            {"device": "PC0", "interface": "FastEthernet0", "dhcp_client": True},
+            {"device": "R1", "dhcp_pool": "OFFICE", "network": "192.168.10.0"},
+            {"device": "S1", "dns_record": "www.zhangsan.com", "address": "203.0.113.10"},
+            {"device": "S1", "http_page": "index.html", "contains": "20260001"},
+        ])
+        self.assertTrue(result["ok"], result)
 
     def test_check_reports_line_level_problems(self) -> None:
         from ptforge import state
@@ -188,6 +249,47 @@ class PatchTests(unittest.TestCase):
         root = state.load(tmp / "patched.pkt")
         core = next(d for d in state.describe(root)["devices"] if d["name"] == "CORE")
         self.assertEqual(core["interfaces"][0]["access_vlan"], 20)
+
+    def test_set_dhcp_op_turns_a_pc_into_a_client(self) -> None:
+        from ptforge import patch, state
+
+        builder = TopologyBuilder()
+        builder.add_device("PC-PT", "PC0", 100, 400, ipv4=("192.168.10.10", "255.255.255.0", "192.168.10.1"))
+        tmp = Path(__file__).with_name("_tmp")
+        tmp.mkdir(exist_ok=True)
+        path = tmp / "set_dhcp.pkt"
+        builder.save(path)
+        result = patch.patch_file(path, [
+            {"op": "set_dhcp", "device": "PC0", "port": "FastEthernet0"},
+        ])
+        self.assertEqual(result["ops"][0]["enabled"], True)
+        interface = state.device_state(state.load(path), "PC0")["interfaces"][0]
+        self.assertTrue(interface["dhcp_client"])
+        self.assertIsNone(interface["ip"])
+
+    def test_set_dns_record_op_updates_the_server(self) -> None:
+        from ptforge import patch, state
+
+        builder = TopologyBuilder()
+        builder.add_device("Server-PT", "DNS1", 200, 200)
+        tmp = Path(__file__).with_name("_tmp")
+        tmp.mkdir(exist_ok=True)
+        path = tmp / "dns_record.pkt"
+        builder.save(path)
+        result = patch.patch_file(path, [
+            {
+                "op": "set_dns_record",
+                "device": "DNS1",
+                "name": "www.zhangsan.com",
+                "address": "203.0.113.10",
+                "ttl": 300,
+            },
+        ])
+        self.assertEqual(result["ops"][0]["name"], "www.zhangsan.com")
+        records = state.device_state(state.load(path), "DNS1")["dns_records"]
+        self.assertEqual(records, [
+            {"type": "A-REC", "name": "www.zhangsan.com", "ttl": 300, "address": "203.0.113.10"},
+        ])
 
     def test_set_config_appends_by_default(self) -> None:
         from ptforge import patch, state
@@ -334,6 +436,59 @@ class SpecTests(unittest.TestCase):
         ]
         for value, expected in cases:
             self.assertEqual(spec._parse_ipv4(value, "D"), expected, value)
+
+    def test_dhcp_spec_builds_a_client(self) -> None:
+        from ptforge import spec, state
+
+        data = {
+            "name": "dhcp",
+            "devices": [{"name": "PC0", "model": "PC-PT", "dhcp": True}],
+            "links": [],
+        }
+        tmp = Path(__file__).with_name("_tmp")
+        tmp.mkdir(exist_ok=True)
+        path = tmp / "dhcp_spec.pkt"
+        spec.build_from_spec(data, path)
+        interface = state.device_state(state.load(path), "PC0")["interfaces"][0]
+        self.assertTrue(interface["dhcp_client"])
+
+    def test_ipv4_and_dhcp_are_mutually_exclusive(self) -> None:
+        from ptforge import spec
+
+        data = {
+            "name": "bad",
+            "devices": [
+                {"name": "PC0", "model": "PC-PT", "ipv4": ["10.0.0.10/24"], "dhcp": True}
+            ],
+            "links": [],
+        }
+        with self.assertRaises(spec.SpecError):
+            spec.parse_spec(data)
+
+
+    def test_documented_snake_case_link_ports_are_honoured(self) -> None:
+        from ptforge import spec, state
+
+        data = {
+            "name": "ports",
+            "devices": [
+                {"name": "R1", "model": "2911"},
+                {"name": "CORE", "model": "3560-24PS"},
+            ],
+            "links": [
+                {"from": "R1", "to": "CORE", "from_port": "GigabitEthernet0/1",
+                 "to_port": "GigabitEthernet0/2"},
+            ],
+        }
+        tmp = Path(__file__).with_name("_tmp")
+        tmp.mkdir(exist_ok=True)
+        path = tmp / "link_ports.pkt"
+        spec.build_from_spec(data, path)
+        root = state.load(path)
+        cables = root.findall(".//CABLE")
+        self.assertEqual(len(cables), 1)
+        ports = [node.text for node in cables[0].findall("PORT")]
+        self.assertEqual(ports, ["GigabitEthernet0/1", "GigabitEthernet0/2"])
 
     def test_single_item_list_builds(self) -> None:
         from ptforge import spec

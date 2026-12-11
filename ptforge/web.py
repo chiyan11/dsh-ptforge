@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 
 from . import edit
 
-__all__ = ["WebError", "list_pages", "read_page", "set_page"]
+__all__ = ["WebError", "list_pages", "read_page", "set_page", "page_html"]
 
 
 class WebError(RuntimeError):
@@ -68,6 +68,14 @@ def _token(device: ET.Element) -> str:
         return ""
     type_node = engine.find("TYPE")
     return (type_node.text or "").strip().lower() if type_node is not None else ""
+
+
+def page_html(device_element: ET.Element, name: str = "index.html") -> str:
+    """Return one page's HTML from an already-decoded device element."""
+    page = _page(device_element, name)
+    content = page.find("FILE_CONTENT")
+    text = content.findtext("TEXT") if content is not None else ""
+    return text or ""
 
 
 def read_page(path: str, device: str | None = None, name: str = "index.html") -> dict:

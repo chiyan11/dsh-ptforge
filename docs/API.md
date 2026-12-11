@@ -40,7 +40,8 @@ def build_from_spec(data: dict, out_path: str | Path) -> Path
 
 ```python
 DeviceSpec(name, model, x=None, y=None, config=[], start_config=[],
-           ipv4: tuple[str, str, str] | None = None, port=None, physical=None)
+           ipv4: tuple[str, str, str] | None = None, dhcp: bool = False,
+           port=None, physical=None)
 LinkSpec(source, target, source_port=None, target_port=None, cable="straight")
 ```
 
@@ -65,7 +66,7 @@ class TopologyBuilder:
     def add_device(self, model, name=None, x=200.0, y=200.0, *,
                    config=None, start_config=None, physical=None,
                    ipv4: tuple[str, str, str] | None = None,
-                   port: str | None = None) -> DeviceHandle
+                   dhcp: bool = False, port: str | None = None) -> DeviceHandle
     def connect(self, a, b, *, a_port=None, b_port=None, cable=None) -> None
     def to_xml(self) -> bytes
     def save(self, path: str | Path) -> Path
@@ -132,11 +133,19 @@ def check(root: ET.Element, expectations: list[dict]) -> dict
   "interfaces": [
     {"name": "GigabitEthernet0/0", "ip": "10.0.0.254", "mask": "255.255.255.0",
      "prefix": 24, "gateway": None, "shutdown": False, "description": None,
-     "switchport_mode": None, "access_vlan": None, "trunk_vlans": []}
+     "switchport_mode": None, "access_vlan": None, "trunk_vlans": "10,20",
+     "dhcp_client": False}
   ],
   "static_routes": [{"network": "0.0.0.0", "mask": "0.0.0.0", "cidr": "0.0.0.0/0",
                      "next_hop": "10.0.0.1"}],
-  "nat": [...], "acls": {"1": [...]}, "config_lines": ["hostname R1", ...]
+  "nat": [...], "acls": {"1": [...]},
+  "dhcp_pools": [{"name": "TECH", "network": "172.16.10.0",
+                  "mask": "255.255.255.0", "default_router": "172.16.10.1",
+                  "dns_servers": ["203.0.113.11"]}],
+  "dns_enabled": True,
+  "dns_records": [{"type": "A-REC", "name": "www.example.com", "ttl": 300,
+                   "address": "203.0.113.10"}],
+  "config_lines": ["hostname R1", ...]
 }
 ```
 
@@ -146,6 +155,12 @@ def check(root: ET.Element, expectations: list[dict]) -> dict
 {"device": "R1", "route": "172.18.20.0/24"}
 {"device": "R1", "interface": "Gi0/0", "ip": "10.0.0.254"}
 {"device": "SW1", "interface": "Fa0/1", "access_vlan": 10}
+{"device": "SW1", "interface": "Fa0/1", "trunk_vlans": "10,20,30,40"}
+{"device": "PC0", "interface": "FastEthernet0", "dhcp_client": True}
+{"device": "R1", "dhcp_pool": {"name": "TECH", "network": "172.16.10.0",
+                               "mask": "255.255.255.0"}}
+{"device": "DNS", "dns_record": {"name": "www.example.com", "address": "203.0.113.10"}}
+{"device": "WEB", "http_page": {"name": "index.html", "contains": "20260001"}}
 {"device": "R1", "nat": "inside"}
 {"device": "R1", "config_contains": "ip nat inside"}
 ```
@@ -164,6 +179,8 @@ def device(root, name) -> ET.Element
 def config_lines(dev, tag="RUNNINGCONFIG") -> list[str]
 def set_config(dev, lines, *, tag="RUNNINGCONFIG", replace=True) -> list[str]
 def set_ipv4(dev, port, address, mask="255.255.255.0", gateway=None) -> dict
+def set_dhcp(dev, port, enabled=True) -> dict
+def set_dns_record(dev, name, address, ttl=86400) -> dict
 def rename(dev, name) -> None
 ```
 
@@ -186,6 +203,9 @@ Operators:
 {"op": "set_config", "device": "R1", "lines": ["ip route 0.0.0.0 0.0.0.0 10.0.0.1"],
  "append": True}
 {"op": "rename", "device": "R1", "name": "CORE"}
+{"op": "set_dhcp", "device": "PC1", "port": "FastEthernet0", "enabled": True}
+{"op": "set_dns_record", "device": "DNS1", "name": "www.example.com",
+ "address": "203.0.113.10", "ttl": 300}
 {"op": "set_switchport", "device": "SW1", "interface": "FastEthernet0/5", "vlan": 20}
 {"op": "remove_config", "device": "R1", "match": "ip route 0.0.0.0"}
 ```

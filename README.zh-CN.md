@@ -62,6 +62,7 @@ pip install "dsh-ptforge[gui]"   # 需要 pt_exec / pt_ping / pt_http_get 时加
 - 核心引擎**零第三方依赖**，Python 3.10+ 即可。
 - 运行时工具只在 Windows 有效，且需要 Packet Tracer **8.1.x** 与一个可交互的桌面。
 - PyPI 分发名是 `dsh-ptforge`（`ptforge` 已被无关项目占用），import 名与命令仍是 `ptforge`。
+- 仓库里另有一份可选的 **Go 引擎**（`goengine/`），离线子命令与 Python 版一一对应；DSH 插件在找到二进制时优先用它，找不到时回落到 Python（跨层期间 `doctor` 仍固定走 Python）。构建见 `scripts/build_engine.ps1`，细节见 [docs/GO-ENGINE.md](docs/GO-ENGINE.md)。
 
 ## 五分钟上手
 
@@ -162,6 +163,7 @@ pt_assert(device="R1", checks=[{"command": "show ip route", "contains": "O 10.10
 | `01_build_and_check.py` | spec → `.pkt` → 结构化状态 → 断言 |
 | `02_patch_and_state.py` | 增量改 IP / 改主机名，再读回状态 |
 | `03_report.py` | 生成报告素材并打印摘要 |
+| `04_enterprise_lab.py` | 四 VLAN 企业网：DHCP 中继、NAPT、ACL、DNS 与网页，并逐条断言 |
 
 ```powershell
 python examples/01_build_and_check.py
@@ -174,6 +176,7 @@ python examples/01_build_and_check.py
 | [docs/QUICKSTART.zh-CN.md](docs/QUICKSTART.zh-CN.md) | 从零到第一个可验收实验的完整走查 |
 | [docs/API.zh-CN.md](docs/API.zh-CN.md) | Python API：签名、返回结构、异常 |
 | [docs/TOOLS.zh-CN.md](docs/TOOLS.zh-CN.md) | 18 个 DSH 工具的速查表 |
+| [docs/GO-ENGINE.md](docs/GO-ENGINE.md) | Go 引擎：构建、引擎选择、对拍规则与已知偏差 |
 
 ## 已知边界
 
@@ -186,11 +189,12 @@ python examples/01_build_and_check.py
 ## 开发
 
 ```powershell
-python -m unittest discover -s tests     # 22 个单测，无需 Packet Tracer
-powershell -File scripts\sync_engine.ps1 # 改完引擎后同步进 DSH bundle
+python -m unittest discover -s tests     # Python 引擎 + 跨引擎测试，无需 Packet Tracer
+powershell -File scripts\sync_engine.ps1 # 改完 Python 引擎后同步进 DSH bundle
+powershell -File scripts\build_engine.ps1 # 构建 Go 引擎到 packages/dsh-ptforge/bin
 ```
 
-CI（[ci.yml](.github/workflows/ci.yml)）在 Python 3.10/3.11/3.12 上跑单测与 CLI 冒烟，构建 wheel 并断言资产完整，再构建容器镜像。发布走 [publish.yml](.github/workflows/publish.yml) 的 Trusted Publishing，仓库里不存 PyPI token。
+Go 引擎有自己的契约测试：`cd goengine; go test ./...` 会重放 27 条录制好的 CLI 契约，并把资产与接口命名逐字节对照 Python 树。跨引擎测试在 `tests/test_go_engine.py`，二进制不存在时自动跳过。CI（[ci.yml](.github/workflows/ci.yml)）在 Python 3.10/3.11/3.12 上跑单测与 CLI 冒烟，构建 wheel 并断言资产完整，验证 Go 引擎与插件路由，再构建容器镜像。发布走 [publish.yml](.github/workflows/publish.yml) 的 Trusted Publishing，仓库里不存 PyPI token。
 
 ## 免责声明
 

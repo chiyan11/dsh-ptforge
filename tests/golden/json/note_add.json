@@ -1,0 +1,17 @@
+{
+  "argv": [
+    "note",
+    "tests/golden/data/note_in.pkt",
+    "--text",
+    "hello canvas",
+    "--x",
+    "210",
+    "--y",
+    "150",
+    "-o",
+    "tests/golden/data/noted.pkt"
+  ],
+  "code": 0,
+  "stdout": "{\n  \"uuid\": \"{23e74381-4101-4775-bf0c-d3dca058e351}\",\n  \"x\": 210.0,\n  \"y\": 150.0,\n  \"z\": 40000,\n  \"text\": \"hello canvas\",\n  \"path\": \"tests/golden/data/noted.pkt\"\n}\n",
+  "stderr": ""
+}

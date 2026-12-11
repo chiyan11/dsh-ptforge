@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "apply",
+    "tests/golden/data/apply_in.pkt",
+    "--device",
+    "PC0",
+    "--ip",
+    "192.168.99.7",
+    "--port",
+    "FastEthernet0"
+  ],
+  "code": 2,
+  "stdout": "",
+  "stderr": "apply needs --file or --lines\n"
+}

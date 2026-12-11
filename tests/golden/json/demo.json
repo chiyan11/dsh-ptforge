@@ -1,0 +1,10 @@
+{
+  "argv": [
+    "demo",
+    "-o",
+    "tests/golden/data/demo.pkt"
+  ],
+  "code": 0,
+  "stdout": "tests\\golden\\data\\demo.pkt\n",
+  "stderr": ""
+}

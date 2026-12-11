@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "apply",
+    "tests/golden/data/apply_in.pkt",
+    "--device",
+    "R1",
+    "--lines",
+    "hostname R9",
+    "-o",
+    "tests/golden/data/applied.pkt"
+  ],
+  "code": 0,
+  "stdout": "",
+  "stderr": ""
+}

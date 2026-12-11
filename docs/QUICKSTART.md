@@ -157,7 +157,7 @@ ptforge patch branch.pkt --ops '[{"op":"set_ipv4","device":"PC1","port":"FastEth
 ptforge state branch2.pkt --device PC1
 ```
 
-Supported ops: `set_ipv4`, `set_config` (append or replace), `rename`, `set_switchport`, `remove_config`.
+Supported ops: `set_ipv4`, `set_dhcp`, `set_dns_record`, `set_config` (append or replace), `rename`, `set_switchport`, `remove_config`.
 
 ---
 

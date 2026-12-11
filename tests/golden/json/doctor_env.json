@@ -1,0 +1,9 @@
+{
+  "argv": [
+    "--json",
+    "doctor"
+  ],
+  "code": 1,
+  "stdout": "{\n  \"environment\": {\n    \"ok\": false,\n    \"packet_tracer\": null,\n    \"pillow\": true,\n    \"supported_prefix\": \"8.1.\",\n    \"issues\": [\n      \"Packet Tracer executable not found at D:\\\\Cisco Packet Tracer 8.1.1\\\\bin\\\\PacketTracer.exe; install Packet Tracer 8.1.1 or set PT_EXE before opening files\"\n    ]\n  },\n  \"ok\": false\n}\n",
+  "stderr": ""
+}

@@ -1,0 +1,13 @@
+{
+  "argv": [
+    "patch",
+    "tests/golden/data/patch_in.pkt",
+    "--ops",
+    "tests/golden/patch_ops.json",
+    "-o",
+    "tests/golden/data/patched.pkt"
+  ],
+  "code": 0,
+  "stdout": "tests\\golden\\data\\patched.pkt\n  rename SW1\n  set_switchport SW1\n  set_config SW1\n  set_ipv4 PC0\n",
+  "stderr": ""
+}

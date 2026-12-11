@@ -62,6 +62,7 @@ pip install "dsh-ptforge[gui]"   # adds Pillow, needed by pt_exec / pt_ping / pt
 - The core engine has **zero third-party dependencies** and only needs Python 3.10+.
 - Runtime tools are Windows-only and require Packet Tracer **8.1.x** plus an interactive desktop.
 - The PyPI distribution is named `dsh-ptforge` (`ptforge` was already taken by an unrelated project); the import name and the command are still `ptforge`.
+- An optional **Go engine** (`goengine/`) carries the same offline commands and is what the DSH plugin prefers when a binary is present. Build it with `scripts/build_engine.ps1`; the Python engine stays the fallback (and still backs `doctor`). See [docs/GO-ENGINE.md](docs/GO-ENGINE.md).
 
 ## Quick start
 
@@ -162,6 +163,7 @@ pt_assert(device="R1", checks=[{"command": "show ip route", "contains": "O 10.10
 | `01_build_and_check.py` | spec → `.pkt` → structured state → assertions |
 | `02_patch_and_state.py` | incremental edit of IP / hostname, then read state back |
 | `03_report.py` | generate report material and print a summary |
+| `04_enterprise_lab.py` | four-VLAN campus with DHCP relay, NAPT, ACL, DNS and a web page, then assert it |
 
 ```powershell
 python examples/01_build_and_check.py
@@ -174,6 +176,7 @@ python examples/01_build_and_check.py
 | [docs/QUICKSTART.md](docs/QUICKSTART.md) | End-to-end walkthrough from zero to a verified lab |
 | [docs/API.md](docs/API.md) | Python API: signatures, return shapes, exceptions |
 | [docs/TOOLS.md](docs/TOOLS.md) | Cheat sheet for the 18 DSH tools |
+| [docs/GO-ENGINE.md](docs/GO-ENGINE.md) | Go engine: build, engine selection, parity rules, known deviations |
 | [README.zh-CN.md](README.zh-CN.md) | Chinese README |
 
 ## Known limits
@@ -187,11 +190,12 @@ python examples/01_build_and_check.py
 ## Development
 
 ```powershell
-python -m unittest discover -s tests     # 22 tests, no Packet Tracer needed
-powershell -File scripts\sync_engine.ps1 # after changing the engine, sync it into the DSH bundle
+python -m unittest discover -s tests     # Python engine + cross-engine tests, no Packet Tracer needed
+powershell -File scripts\sync_engine.ps1 # after changing the Python engine, sync it into the DSH bundle
+powershell -File scripts\build_engine.ps1 # build the Go engine into packages/dsh-ptforge/bin
 ```
 
-CI ([ci.yml](.github/workflows/ci.yml)) runs the tests on Python 3.10/3.11/3.12, smokes the CLI and the examples, builds the wheel and checks the asset bank, then builds the container image. Publishing goes through [publish.yml](.github/workflows/publish.yml) with Trusted Publishing — no PyPI token is stored in the repository.
+The Go engine has its own contract suite: `cd goengine; go test ./...` replays 27 recorded CLI contracts and checks assets/interface naming against the Python tree. Cross-engine tests live in `tests/test_go_engine.py` and skip when the binary is absent. CI ([ci.yml](.github/workflows/ci.yml)) runs the tests on Python 3.10/3.11/3.12, smokes the CLI and the examples, builds the wheel and checks the asset bank, verifies the Go engine and plugin routing, then builds the container image. Publishing goes through [publish.yml](.github/workflows/publish.yml) with Trusted Publishing — no PyPI token is stored in the repository.
 
 ## Disclaimer
 
