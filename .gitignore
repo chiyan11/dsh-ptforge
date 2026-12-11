@@ -25,5 +25,18 @@ build/
 dist/
 *.egg-info/
 
+# Go 引擎
+# 上面的 build/ 会连带忽略 goengine/internal/build 包，这里取消
+!goengine/internal/build/
+goengine/ptforge-go
+goengine/ptforge-go.exe
+goengine/*.test
+packages/dsh-ptforge/bin/
+.gocache/
+
+# 契约快照的运行产物（capture.py 可重新生成）
+tests/golden/data/
+tests/golden/out/
+
 
 examples/out/

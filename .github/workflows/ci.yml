@@ -51,7 +51,50 @@ jobs:
           python examples/01_build_and_check.py
           python examples/02_patch_and_state.py
           python examples/03_report.py
+          python examples/04_enterprise_lab.py
           test -s examples/out/report/report.md
+
+  go-engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: goengine/go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Python engine (with Pillow so doctor_env matches the snapshot)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[gui]"
+      - name: Record Python contracts
+        run: python -B tests/golden/capture.py
+      - name: Go tests (contracts, assets, interface naming, codec)
+        working-directory: goengine
+        run: go test ./...
+      - name: Build Go engine
+        working-directory: goengine
+        run: go build -trimpath -o ptforge-go .
+      - name: Cross-engine parity
+        run: python -B -m unittest tests.test_go_engine -v
+      - name: Plugin routes to Go and keeps the Python doctor fallback
+        env:
+          DSH_PTFORGE_GO: ${{ github.workspace }}/goengine/ptforge-go
+        run: node scripts/check_plugin_engine.mjs
+      - name: All 18 plugin tools reach an engine
+        env:
+          DSH_PTFORGE_GO: ${{ github.workspace }}/goengine/ptforge-go
+        run: node scripts/test_plugin_tools.mjs
+      - name: Offline tools also work through the Python fallback
+        env:
+          PTFORGE_TEST_ENGINE: python
+          PTFORGE_TEST_RUNTIME: "0"
+        run: node scripts/test_plugin_tools.mjs
 
   package:
     runs-on: ubuntu-latest

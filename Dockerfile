@@ -5,6 +5,16 @@
 # injection. The runtime tools (pt_exec / pt_ping / pt_http_get / pt_ftp / pt_gui)
 # drive a real Packet Tracer window on Windows and are intentionally unavailable
 # here — Packet Tracer is a Windows GUI app and does not run in this image.
+# The Go engine is built separately so the runtime image stays slim and the
+# final stage only receives the static binary.
+FROM golang:1.22-bookworm AS goengine
+
+WORKDIR /src
+COPY goengine ./goengine
+RUN mkdir -p /out \
+    && cd goengine \
+    && CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /out/ptforge-go .
+
 FROM python:3.12-slim AS base
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -26,6 +36,10 @@ RUN pip install --no-cache-dir ${PIP_INDEX_URL:+--index-url=${PIP_INDEX_URL}} . 
     && useradd --create-home --uid 10001 ptforge \
     && mkdir -p /work \
     && chown -R ptforge:ptforge /work /opt/ptforge
+
+# Same CLI surface as the Python console script; the DSH plugin prefers it when
+# present.  GUI/runtime commands stay unavailable in the container by design.
+COPY --from=goengine /out/ptforge-go /usr/local/bin/ptforge-go
 
 USER ptforge
 WORKDIR /work
