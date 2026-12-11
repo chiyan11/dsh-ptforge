@@ -1,0 +1,11 @@
+{
+  "argv": [
+    "build",
+    "fixtures/web_lab.json",
+    "-o",
+    "tests/golden/data/web.pkt"
+  ],
+  "code": 0,
+  "stdout": "tests\\golden\\data\\web.pkt\nversion  8.1.1.0022\ndevices  3\n  SW1            Switch     (420,300)    ports=26\n  S1             Server     (260,460)    ports=1\n  PC0            Pc         (580,460)    ports=1\nlinks    2\n  S1 FastEthernet0 -> SW1 FastEthernet0/1 [eStraightThrough]\n  PC0 FastEthernet0 -> SW1 FastEthernet0/2 [eStraightThrough]\n",
+  "stderr": ""
+}

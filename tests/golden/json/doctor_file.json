@@ -1,0 +1,10 @@
+{
+  "argv": [
+    "--json",
+    "doctor",
+    "tests/golden/data/lab.pkt"
+  ],
+  "code": 0,
+  "stdout": "{\n  \"environment\": {\n    \"ok\": false,\n    \"packet_tracer\": null,\n    \"pillow\": true,\n    \"supported_prefix\": \"8.1.\",\n    \"issues\": [\n      \"Packet Tracer executable not found at D:\\\\Cisco Packet Tracer 8.1.1\\\\bin\\\\PacketTracer.exe; install Packet Tracer 8.1.1 or set PT_EXE before opening files\"\n    ]\n  },\n  \"file\": {\n    \"ok\": true,\n    \"path\": \"tests\\\\golden\\\\data\\\\lab.pkt\",\n    \"version\": \"8.1.1.0022\",\n    \"devices\": 4,\n    \"links\": 3,\n    \"bytes\": 40356,\n    \"issues\": []\n  },\n  \"ok\": true\n}\n",
+  "stderr": ""
+}

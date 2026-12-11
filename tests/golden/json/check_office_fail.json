@@ -1,0 +1,12 @@
+{
+  "argv": [
+    "--json",
+    "check",
+    "tests/golden/data/office.pkt",
+    "--expect",
+    "fixtures/expect_demo.json"
+  ],
+  "code": 1,
+  "stdout": "{\n  \"ok\": false,\n  \"results\": [\n    {\n      \"device\": \"R1\",\n      \"expect\": {\n        \"device\": \"R1\",\n        \"interface\": \"GigabitEthernet0/0\",\n        \"ip\": \"192.168.10.1\"\n      },\n      \"ok\": true,\n      \"evidence\": [\n        \"GigabitEthernet0/0 matches\"\n      ],\n      \"problems\": []\n    },\n    {\n      \"device\": \"PC0\",\n      \"expect\": {\n        \"device\": \"PC0\",\n        \"interface\": \"FastEthernet0\",\n        \"ip\": \"192.168.10.10\"\n      },\n      \"ok\": true,\n      \"evidence\": [\n        \"FastEthernet0 matches\"\n      ],\n      \"problems\": []\n    },\n    {\n      \"device\": \"R1\",\n      \"expect\": {\n        \"device\": \"R1\",\n        \"route\": \"172.18.20.0/24\"\n      },\n      \"ok\": false,\n      \"evidence\": [],\n      \"problems\": [\n        \"route 172.18.20.0/24 missing (have: none)\"\n      ]\n    }\n  ]\n}\n",
+  "stderr": ""
+}

@@ -1,0 +1,13 @@
+{
+  "argv": [
+    "patch",
+    "tests/golden/data/patch_in.pkt",
+    "--ops",
+    "fixtures/patch_ops.json",
+    "-o",
+    "tests/golden/data/patched_stale.pkt"
+  ],
+  "code": 1,
+  "stdout": "",
+  "stderr": "Traceback (most recent call last):\n  File \"<frozen runpy>\", line 198, in _run_module_as_main\n  File \"<frozen runpy>\", line 88, in _run_code\n  File \"D:\\coding\\dsh-ptforge\\ptforge\\__main__.py\", line 3, in <module>\n    raise SystemExit(main())\n                     ^^^^^^\n  File \"D:\\coding\\dsh-ptforge\\ptforge\\cli.py\", line 519, in main\n    return int(args.func(args))\n               ^^^^^^^^^^^^^^^\n  File \"D:\\coding\\dsh-ptforge\\ptforge\\cli.py\", line 288, in cmd_patch\n    summary = patch.patch_file(args.pkt, ops, out=args.out)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\coding\\dsh-ptforge\\ptforge\\patch.py\", line 195, in patch_file\n    summary = apply_ops(root, ops)\n              ^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\coding\\dsh-ptforge\\ptforge\\patch.py\", line 106, in apply_ops\n    raise PatchError(f\"op #{index} ({kind}): no device named {name!r}; devices: {known}\")\nptforge.patch.PatchError: op #1 (set_switchport): no device named 'CORE'; devices: PC0, SW1\n"
+}

@@ -1,0 +1,11 @@
+{
+  "argv": [
+    "build",
+    "fixtures/specs/office_lan.json",
+    "-o",
+    "tests/golden/data/office.pkt"
+  ],
+  "code": 0,
+  "stdout": "tests\\golden\\data\\office.pkt\nversion  8.1.1.0022\ndevices  4\n  R1             Router     (225,350)    ports=3\n      config: 4 lines\n  SW1            Switch     (415,350)    ports=26\n      config: 4 lines\n  PC0            Pc         (225,540)    ports=1\n  PC1            Pc         (415,540)    ports=1\nlinks    3\n  R1 GigabitEthernet0/0 -> SW1 FastEthernet0/1 [eStraightThrough]\n  PC0 FastEthernet0 -> SW1 FastEthernet0/2 [eStraightThrough]\n  PC1 FastEthernet0 -> SW1 FastEthernet0/3 [eStraightThrough]\n",
+  "stderr": ""
+}

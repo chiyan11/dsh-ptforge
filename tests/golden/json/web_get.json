@@ -1,0 +1,13 @@
+{
+  "argv": [
+    "--json",
+    "web",
+    "get",
+    "tests/golden/data/web_in.pkt",
+    "--name",
+    "index.html"
+  ],
+  "code": 0,
+  "stdout": "{\n  \"device\": \"S1\",\n  \"page\": \"index.html\",\n  \"html\": \"<html>\\n<center><font size='+2' color='blue'>Cisco Packet Tracer</font></center>\\n<hr>Welcome to Cisco Packet Tracer. Opening doors to new opportunities. Mind Wide Open.\\n<p>Quick Links:\\n<br><a href='helloworld.html'>A small page</a>\\n<br><a href='copyrights.html'>Copyrights</a>\\n<br><a href='image.html'>Image page</a>\\n<br><a href='cscoptlogo177x111.jpg'>Image</a>\\n</html>\"\n}\n",
+  "stderr": ""
+}

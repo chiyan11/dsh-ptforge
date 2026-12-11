@@ -1,0 +1,12 @@
+{
+  "argv": [
+    "--json",
+    "report",
+    "tests/golden/data/office.pkt",
+    "-o",
+    "tests/golden/out/report"
+  ],
+  "code": 0,
+  "stdout": "{\n  \"dir\": \"tests\\\\golden\\\\out\\\\report\",\n  \"captions\": \"tests\\\\golden\\\\out\\\\report\\\\captions.json\",\n  \"report\": \"tests\\\\golden\\\\out\\\\report\\\\report.md\",\n  \"devices\": 4,\n  \"figures\": 0,\n  \"addresses\": 3,\n  \"links\": 3\n}\n",
+  "stderr": ""
+}
