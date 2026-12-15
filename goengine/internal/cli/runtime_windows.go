@@ -5,8 +5,6 @@ package cli
 import (
 	"fmt"
 	"io"
-	"strconv"
-	"strings"
 	"time"
 
 	"dsh-ptforge/goengine/internal/guitool"
@@ -15,40 +13,17 @@ import (
 )
 
 func cmdOpen(args []string, asJSON bool, stdout, stderr io.Writer) int {
-	pkt := ""
-	timeout := 25.0
-	for i := 0; i < len(args); i++ {
-		switch args[i] {
-		case "--timeout":
-			if i+1 < len(args) {
-				value, err := strconv.ParseFloat(args[i+1], 64)
-				if err != nil {
-					fmt.Fprintf(stderr, "argument --timeout: invalid float value: %s\n", args[i+1])
-					return 2
-				}
-				timeout = value
-				i++
-			}
-		default:
-			if strings.HasPrefix(args[i], "-") {
-				fmt.Fprintf(stderr, "unrecognized arguments: %s\n", args[i])
-				return 2
-			}
-			if pkt == "" {
-				pkt = args[i]
-			}
-		}
-	}
-	if pkt == "" {
-		fmt.Fprintln(stderr, "the following arguments are required: pkt")
+	opts, err := parseOpenArgs(args)
+	if err != nil {
+		fmt.Fprintln(stderr, err)
 		return 2
 	}
-	pid, err := launch.OpenInPT(pkt)
+	pid, err := launch.OpenInPT(opts.pkt)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
-	ok, title := launch.WaitUntilOpen(pid, pkt, time.Duration(timeout*float64(time.Second)))
+	ok, title := launch.WaitUntilOpen(pid, opts.pkt, time.Duration(opts.timeout*float64(time.Second)))
 	if ok {
 		launch.Maximize(pid)
 	}

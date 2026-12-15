@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-import ctypes
-import ctypes.wintypes as wt
 import subprocess
+import sys
 import time
 from pathlib import Path
 
 PT_EXE = Path(r"D:\Cisco Packet Tracer 8.1.1\bin\PacketTracer.exe")
+
+#: Error used when the open/window helpers run on a non-Windows platform.
+_NEEDS_WINDOWS = "the open command needs Windows and Packet Tracer 8.1.x"
 
 #: Windows creation flags that let PT outlive the agent process that started it.
 #: DSH (and most agent runners) put tool commands in a job object; a plain child
@@ -18,13 +20,19 @@ CREATE_BREAKAWAY_FROM_JOB = 0x01000000
 DETACHED_PROCESS = 0x00000008
 CREATE_NEW_PROCESS_GROUP = 0x00000200
 
-_user32 = ctypes.windll.user32
-_EnumWindows = _user32.EnumWindows
-_EnumWindowsProc = ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
+if sys.platform == "win32":
+    import ctypes
+    import ctypes.wintypes as wt
+
+    _user32 = ctypes.windll.user32
+    _EnumWindows = _user32.EnumWindows
+    _EnumWindowsProc = ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
 
 
 def find_windows(pid: int) -> list[tuple[int, str]]:
     """Return (hwnd, title) for every visible top level window of *pid*."""
+    if sys.platform != "win32":
+        raise RuntimeError(_NEEDS_WINDOWS)
     found: list[tuple[int, str]] = []
 
     def callback(hwnd: int, _lparam: int) -> bool:
@@ -50,6 +58,8 @@ def open_in_pt(path: str | Path, *, exe: str | Path = PT_EXE) -> int:
     path = Path(path).resolve()
     if not path.exists():
         raise FileNotFoundError(path)
+    if sys.platform != "win32":
+        raise RuntimeError(_NEEDS_WINDOWS)
     flags = DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
     try:
         proc = subprocess.Popen(
