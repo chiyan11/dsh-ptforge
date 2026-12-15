@@ -5,6 +5,7 @@
 [![ci](https://github.com/chiyan11/dsh-ptforge/actions/workflows/ci.yml/badge.svg)](https://github.com/chiyan11/dsh-ptforge/actions/workflows/ci.yml)
 [![pypi](https://img.shields.io/pypi/v/dsh-ptforge.svg)](https://pypi.org/project/dsh-ptforge/)
 [![python](https://img.shields.io/badge/python-3.10%2B-blue)](pyproject.toml)
+[![go](https://img.shields.io/badge/go-1.22%2B-blue)](goengine/go.mod)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 [中文](README.zh-CN.md)

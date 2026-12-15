@@ -7,6 +7,7 @@
 [![ci](https://github.com/chiyan11/dsh-ptforge/actions/workflows/ci.yml/badge.svg)](https://github.com/chiyan11/dsh-ptforge/actions/workflows/ci.yml)
 [![pypi](https://img.shields.io/pypi/v/dsh-ptforge.svg)](https://pypi.org/project/dsh-ptforge/)
 [![python](https://img.shields.io/badge/python-3.10%2B-blue)](pyproject.toml)
+[![go](https://img.shields.io/badge/go-1.22%2B-blue)](goengine/go.mod)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 ```powershell
@@ -208,6 +209,5 @@ Go 引擎有自己的契约测试：`cd goengine; go test ./...` 会重放 27 �
 ## 许可
 
 本项目代码为 MIT（见 [LICENSE](LICENSE)）。`ptforge/ptcrypto/` 下的 Twofish/EAX 实现来自 [strykey/pka-decipher](https://github.com/strykey/pka-decipher)，上游没有 LICENSE，**不在 MIT 范围内**，商业分发前请替换或取得授权——细节见 [NOTICE](NOTICE)。
-
 
 
