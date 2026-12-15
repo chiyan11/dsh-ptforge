@@ -5,6 +5,8 @@ Run with: python -m unittest discover -s tests -v
 
 from __future__ import annotations
 
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -516,6 +518,21 @@ class ModelsCliTests(unittest.TestCase):
         out = buf.getvalue()
         self.assertIn("2960-24TT", out)
         self.assertNotIn("2911", out)
+
+
+class OpenCliTests(unittest.TestCase):
+    def test_missing_file_reports_the_resolved_path(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        missing = root / "tests" / "golden" / "data" / "nope-missing.pkt"
+        result = subprocess.run(
+            [sys.executable, "-B", "-m", "ptforge", "open", str(missing)],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(str(missing.resolve()), result.stderr)
 
 
 class JsonArgumentTests(unittest.TestCase):

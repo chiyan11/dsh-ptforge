@@ -15,10 +15,10 @@ const DATA = path.join(ROOT, "tests", "golden", "data");
 const tmp = mkdtempSync(path.join(os.tmpdir(), "ptforge-tools-"));
 const tools = new Map();
 const ENGINE = process.env.PTFORGE_TEST_ENGINE ?? "go";
-// Runtime tools need a real Packet Tracer window. CI runs this script on Linux,
-// where the Python engine cannot import its Win32 modules, so it exercises the
-// offline half there and the Windows release check covers the rest.
-const RUNTIME = process.env.PTFORGE_TEST_RUNTIME !== "0";
+// Runtime tools need a real Packet Tracer window and Win32 APIs. CI runs this
+// script on Linux, where only the offline half is available; Windows runs the
+// runtime checks too.
+const RUNTIME = process.env.PTFORGE_TEST_RUNTIME !== "0" && process.platform === "win32";
 
 apply(
   { tools: { register: (definition) => tools.set(definition.name, definition) } },

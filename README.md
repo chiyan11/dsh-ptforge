@@ -11,7 +11,7 @@
 
 ```powershell
 pip install dsh-ptforge
-ptforge demo -o office.pkt          # generates a 3-device lab and prints a summary
+ptforge demo -o office.pkt          # builds a 2-device demo and prints the output path
 ```
 
 Two lines and you have a `.pkt` that Packet Tracer 8.1 opens directly. From there you can describe a whole network as JSON, patch an existing file, run `show` commands in a real PT window, or turn the result into a report.
@@ -27,7 +27,7 @@ Packet Tracer ships no public API: `PacketTracer.exe` contains no `PTAPI`, `plug
 | Click the canvas, type in the console | Works, but depends on window focus, drifts with zoom, and the terminal only accepts clipboard paste via the context menu | Kept only for the **runtime** facts that exist nowhere else |
 | Read and write `.pkt` directly | The container is Twofish-EAX + zlib around a `<PACKETTRACER5>` XML document | The main engine: topology, links, config, web pages, annotations |
 
-In one sentence: **anything provable offline never opens a window; only runtime state (routing tables, NAT translations, reachability, page content) goes through the GUI.**
+In one sentence: **anything provable offline never opens a window; only runtime state (routing tables, NAT translations, reachability, rendered page content) goes through the GUI.**
 
 ## What it can do
 
@@ -36,12 +36,15 @@ In one sentence: **anything provable offline never opens a window; only runtime 
 | Describe a network as JSON and generate a `.pkt` | `pt_build` / `ptforge build` |
 | Look up models, interface names, free ports | `pt_models` / `ptforge models` |
 | Print a topology inventory, see which port each link lands on | `pt_inspect` |
+| Open a built `.pkt` in Packet Tracer | `pt_open` / `ptforge open` |
 | Change an IP, add a VLAN, rename a device, drop config | `pt_patch` / `pt_apply` |
 | Read structured state (interfaces, static routes, NAT, ACLs) | `pt_state` |
 | Assert on a `.pkt` (works in offline CI too) | `pt_check` |
+| Diagnose the local environment and verify a `.pkt` file | `pt_doctor` / `ptforge doctor` |
 | Label the canvas with IPs and port names | `pt_note` |
 | Replace a Server-PT web page | `pt_server_page` |
 | Run `show` commands in a real PT window and read the output back | `pt_exec` / `pt_assert` |
+| Drive a PT window directly (focus, click, type, screenshot, clipboard) | `pt_gui` / `ptforge-gui` |
 | ping / open a page / FTP | `pt_ping` / `pt_http_get` / `pt_ftp` |
 | Produce "figure + caption + table" report material | `pt_report` |
 
@@ -56,13 +59,26 @@ In one sentence: **anything provable offline never opens a window; only runtime 
 | Docker | the offline half on Linux | `docker build -t ptforge:0.1.0 .` |
 
 ```powershell
-pip install "dsh-ptforge[gui]"   # adds Pillow, needed by pt_exec / pt_ping / pt_http_get
+pip install "dsh-ptforge[gui]"   # adds Pillow, needed by pt_exec / pt_assert / pt_ping / pt_http_get / pt_ftp / pt_gui
 ```
 
 - The core engine has **zero third-party dependencies** and only needs Python 3.10+.
 - Runtime tools are Windows-only and require Packet Tracer **8.1.x** plus an interactive desktop.
+- Docker runs the offline CLI with `/work` as its working directory: `docker run --rm -v "$PWD:/work" ptforge:0.1.0 build lab.json -o lab.pkt`. `docker-compose.yml` uses the `ptforge:0.1.0` image with `./work` mounted at `/work`.
 - The PyPI distribution is named `dsh-ptforge` (`ptforge` was already taken by an unrelated project); the import name and the command are still `ptforge`.
+- The DSH bundle declares Node `^22.19.0 || >=24.0.0`; it ships its own copy of the Python engine under `engine/` and looks for a built Go binary under `bin/`.
 - An optional **Go engine** (`goengine/`) carries the same offline commands and is what the DSH plugin prefers when a binary is present. Build it with `scripts/build_engine.ps1`; the Python engine stays the fallback (and still backs `doctor`). See [docs/GO-ENGINE.md](docs/GO-ENGINE.md).
+
+### Configuration
+
+| Setting | Applies to | Effect |
+| --- | --- | --- |
+| `PT_EXE` | environment | Overrides the Packet Tracer path that `ptforge doctor` checks; `ptforge open` / `pt_open` do not read it and use `D:\Cisco Packet Tracer 8.1.1\bin\PacketTracer.exe`. |
+| `DSH_PTFORGE_ENGINE` / `config.engine` | DSH plugin | `python` or `go`; when unset the plugin tries Go first and falls back to Python (`doctor` always uses Python; `go` fails if no binary is found). |
+| `config.engines` | DSH plugin | Per-command override, for example `{ build: "python" }`. |
+| `DSH_PTFORGE_GO` / `config.goBinary` | DSH plugin | Explicit Go engine binary. |
+| `DSH_PTFORGE_PYTHON` / `config.python` | DSH plugin | Explicit Python interpreter. |
+| `PIP_INDEX_URL` | Docker build | Optional pip index override: `docker build --build-arg PIP_INDEX_URL=<url> -t ptforge:0.1.0 .` |
 
 ## Quick start
 
@@ -105,9 +121,11 @@ ptforge open branch.pkt
 
 Or double-click the `.pkt`. The file is 8.1.1 format, so you can keep editing it by hand and save it back.
 
+`ptforge open` and `pt_open` use the fixed path `D:\Cisco Packet Tracer 8.1.1\bin\PacketTracer.exe`; if your copy lives elsewhere, double-click the `.pkt` instead.
+
 ### 4. Verify at runtime (optional)
 
-In PT, double-click a device and open Desktop → Command Prompt, then:
+Open each target device window in PT — for PCs, Desktop → Command Prompt; for routers, the CLI tab — then:
 
 ```powershell
 ptforge-gui exec PC1 "ipconfig"
@@ -138,9 +156,10 @@ ptforge patch lab.pkt --ops '[{"op":"set_ipv4","device":"PC1","port":"FastEthern
 ```python
 from ptforge import spec, state, report
 
+data = spec.load_spec("lab.json")
 spec.build_from_spec(data, "lab.pkt")
 root = state.load("lab.pkt")
-result = state.check(root, [{"device": "R1", "route": "10.10.0.0/24"}])
+result = state.check(root, [{"device": "PC1", "interface": "FastEthernet0", "ip": "10.10.0.11"}])
 print(result["ok"], result["results"])
 report.build_report("lab.pkt", "report")
 ```
@@ -169,6 +188,8 @@ pt_assert(device="R1", checks=[{"command": "show ip route", "contains": "O 10.10
 python examples/01_build_and_check.py
 ```
 
+These scripts use only the offline engine, so they need neither Packet Tracer nor Pillow.
+
 ## Documentation
 
 | Doc | Content |
@@ -177,7 +198,24 @@ python examples/01_build_and_check.py
 | [docs/API.md](docs/API.md) | Python API: signatures, return shapes, exceptions |
 | [docs/TOOLS.md](docs/TOOLS.md) | Cheat sheet for the 18 DSH tools |
 | [docs/GO-ENGINE.md](docs/GO-ENGINE.md) | Go engine: build, engine selection, parity rules, known deviations |
+| [docs/QUICKSTART.zh-CN.md](docs/QUICKSTART.zh-CN.md), [docs/API.zh-CN.md](docs/API.zh-CN.md), [docs/TOOLS.zh-CN.md](docs/TOOLS.zh-CN.md) | Chinese translations: quickstart, Python API, DSH tools |
 | [README.zh-CN.md](README.zh-CN.md) | Chinese README |
+
+## Project layout
+
+| Path | What it holds |
+| --- | --- |
+| `ptforge/` | Python engine: the Twofish-EAX container codec (`ptcrypto/`), bundled assets, spec/build/edit/state/report/web modules, and the Windows runtime plus `ptforge-gui` automation. |
+| `goengine/` | Go engine: the same CLI contract, embedded assets, and Go contract tests. |
+| `packages/dsh-ptforge/` | DSH bundle: registers the 18 `pt_*` tools in `index.js`, routes engine calls in `lib/`, and carries synced engine copies under `engine/` and built binaries under `bin/`; wired in by `cordis.patch.yml`. |
+| `tests/` | Python unit tests, cross-engine tests, recorded CLI contracts (`tests/golden/json/`) and sample `.pkt` data (`tests/golden/data/`). |
+| `examples/` | The four runnable scripts above plus `lab.json`. |
+| `fixtures/` | Sample specs and other test fixtures used by tests and examples. |
+| `docs/` | English guides and Chinese translations of the quickstart, API and tools docs. |
+| `scripts/` | Engine sync/build helpers and plugin routing/tool checks. |
+| `tools/` | Developer probes and capture helpers; not part of the installable package. |
+
+Entry points: `ptforge.cli:main` (`ptforge`, `python -m ptforge`) and `ptforge.guitool:main` (`ptforge-gui`, `python -m ptforge.guitool`) for the Python side, `goengine/main.go` for the Go CLI, and `packages/dsh-ptforge/index.js` (loaded through `cordis.patch.yml`) for the DSH bundle. Only `ptforge` and `ptforge.ptcrypto` are packaged.
 
 ## Known limits
 
@@ -186,6 +224,7 @@ python examples/01_build_and_check.py
 3. **Same-name devices are ambiguous**: if two PT instances each have a `PC0`, close the duplicate or rename the device.
 4. **8.1.x only**: other versions may use different container parameters; `pt_doctor` checks the file version first.
 5. **UI coordinates vary between versions**: relative coordinates inside a device window may need small adjustments for a different PT build or zoom level.
+6. **Go engine parity has one unverified step**: per [docs/GO-ENGINE.md](docs/GO-ENGINE.md), a Go-generated `.pkt` has an identical XML payload but a different DEFLATE byte size, and opening it in a real Packet Tracer window remains unverified. The Python engine stays the fallback, and `pt_doctor` always runs on Python.
 
 ## Development
 
